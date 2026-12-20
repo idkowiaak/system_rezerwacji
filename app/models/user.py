@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime,Enum
+from sqlalchemy import Column, Integer, String, Boolean, DateTime,Enum,func
 from app.db.session import Base
 import enum
 class UserRole(str, enum.Enum):
@@ -19,4 +19,4 @@ class User(Base):
     google_sub= Column(String,unique=True,nullable=True)
     role=Column(Enum(UserRole), nullable=False)
     is_active=Column(Boolean, default=True)
-    created_at=Column(DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), default=func.now(), nullable=False)
