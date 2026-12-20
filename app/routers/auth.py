@@ -1,9 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from app.models import User, AuthProvider
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password, create_access_token
+from app.schemas.auth import Token
 from app.schemas.user import UserRead, UserCreate
 from sqlalchemy.orm import Session
 from app.db.session import get_db
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", status_code=201, response_model=UserRead)
@@ -24,3 +27,22 @@ def auth_register(user_in: UserCreate, db:Session= Depends(get_db)):
     db.commit()
     db.refresh(new_user)
     return new_user
+
+@router.post("/login", response_model=Token)
+def auth_login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    normalized_email = form_data.username.lower()
+    user = db.query(User).filter(User.email == normalized_email).first()
+
+    if(
+        not user
+        or not user.is_active
+        or not user.hashed_password
+        or not verify_password(form_data.password, user.hashed_password)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Nieprawidłowy e-mail lub hasło",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+    access_token = create_access_token(subject=str(user.id),role=user.role.value)
+    return {"access_token": access_token, "token_type": "bearer"}

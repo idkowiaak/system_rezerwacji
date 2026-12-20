@@ -1,5 +1,3 @@
-from sys import exec_prefix
-
 import bcrypt
 import jwt
 from datetime import datetime, timedelta, timezone
