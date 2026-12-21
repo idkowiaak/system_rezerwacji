@@ -6,6 +6,7 @@ from app.schemas.auth import Token
 from app.schemas.user import UserRead, UserCreate
 from sqlalchemy.orm import Session
 from app.db.session import get_db
+from app.core.dependencies import require_organizer, require_fan, get_current_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -46,3 +47,11 @@ def auth_login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
         )
     access_token = create_access_token(subject=str(user.id),role=user.role.value)
     return {"access_token": access_token, "token_type": "bearer"}
+
+@router.get("/check-organizer")
+def check_organizer(current_user:User =  Depends(require_organizer)):
+    return {"Ok": True, "email": current_user.email}
+
+@router.get("/check-fan")
+def check_fan(current_user:User =  Depends(require_fan)):
+    return {"Ok": True, "email": current_user.email}
